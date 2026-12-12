@@ -3,14 +3,23 @@ import {
   TECTRIAD_ORG,
   TECTRIAD_OFFERINGS,
 } from "../data/triadData";
+import type { TriadBrandId } from "../types";
 import {
   TectriadLogo,
   OfferingBrandIcon,
   PlayIcon,
-  ExternalLinkIcon,
+  ArrowRightIcon,
 } from "./Icons";
 
-export const Hero: React.FC = () => {
+interface HeroProps {
+  selectedBrandId: TriadBrandId;
+  onSelectOffering: (brandId: TriadBrandId) => void;
+}
+
+export const Hero: React.FC<HeroProps> = ({
+  selectedBrandId,
+  onSelectOffering,
+}) => {
   return (
     <section className="hero-section" id="hero">
       <div className="container hero-content-grid">
@@ -68,54 +77,62 @@ export const Hero: React.FC = () => {
           {/* Architectural Connector Lines branching into Products & Services */}
           <div className="triad-connectors" aria-hidden="true">
             <svg
-              viewBox="0 0 900 48"
+              viewBox="0 0 1000 48"
               preserveAspectRatio="none"
               className="triad-connector-svg"
             >
               <line
-                x1="450"
+                x1="500"
                 y1="0"
-                x2="450"
+                x2="500"
                 y2="24"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-stem"
               />
               <line
-                x1="112"
+                x1="100"
                 y1="24"
-                x2="788"
+                x2="900"
                 y2="24"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-rail"
               />
               <line
-                x1="112"
+                x1="100"
                 y1="24"
-                x2="112"
+                x2="100"
                 y2="48"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-drop triad-drop-cinder"
               />
               <line
-                x1="338"
+                x1="300"
                 y1="24"
-                x2="338"
+                x2="300"
+                y2="48"
+                vectorEffect="non-scaling-stroke"
+                className="triad-line-drop triad-drop-callora"
+              />
+              <line
+                x1="500"
+                y1="24"
+                x2="500"
                 y2="48"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-drop triad-drop-xpense"
               />
               <line
-                x1="562"
+                x1="700"
                 y1="24"
-                x2="562"
+                x2="700"
                 y2="48"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-drop triad-drop-streako"
               />
               <line
-                x1="788"
+                x1="900"
                 y1="24"
-                x2="788"
+                x2="900"
                 y2="48"
                 vectorEffect="non-scaling-stroke"
                 className="triad-line-drop triad-drop-ethics"
@@ -126,63 +143,38 @@ export const Hero: React.FC = () => {
             </span>
           </div>
 
-          {/* Products & Services Built Underneath Tectriad */}
-          <ul className="triad-branches-grid">
-            {TECTRIAD_OFFERINGS.map((offering) => (
-              <li
-                key={offering.id}
-                className={`triad-branch-card glass-card brand-theme-${offering.id}`}
-              >
-                <div className="triad-branch-top">
-                  <div
-                    className={`triad-branch-icon brand-icon-${offering.id}`}
+          {/* Compact Quick-Jump Index Strip for Offerings */}
+          <ul className="triad-quick-rail" aria-label="Jump to an ecosystem project">
+            {TECTRIAD_OFFERINGS.map((offering) => {
+              const isSelected = offering.id === selectedBrandId;
+              return (
+                <li key={offering.id} className="triad-quick-item">
+                  <button
+                    type="button"
+                    onClick={() => onSelectOffering(offering.id)}
+                    aria-pressed={isSelected}
+                    className={`triad-quick-chip glass-card brand-theme-${offering.id} ${
+                      isSelected ? "is-active" : ""
+                    }`}
                   >
-                    <OfferingBrandIcon brandId={offering.id} size={20} />
-                  </div>
-                  <span
-                    className={`triad-kind-badge brand-chip-${offering.id}`}
-                  >
-                    {offering.kind}
-                  </span>
-                </div>
-
-                <div className="triad-branch-body">
-                  <span className="triad-branch-role">
-                    {offering.roleLabel}
-                  </span>
-                  <h2 className="triad-branch-name">{offering.name}</h2>
-                  <p className="triad-branch-summary">{offering.summary}</p>
-                </div>
-
-                <div className="triad-branch-footer">
-                  <span
-                    className={`triad-status-chip brand-chip-${offering.id}`}
-                  >
-                    {offering.statusLabel}
-                  </span>
-                  <div className="triad-branch-links">
-                    <a
-                      href={offering.targetSection}
-                      className="triad-branch-anchor"
+                    <span
+                      className={`triad-quick-icon brand-icon-${offering.id}`}
                     >
-                      Details
-                    </a>
-                    {offering.externalUrl && (
-                      <a
-                        href={offering.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="triad-branch-ext"
-                        aria-label={`Open ${offering.name} (${offering.domainLabel}) in new tab`}
-                      >
-                        <span>{offering.domainLabel}</span>
-                        <ExternalLinkIcon size={13} />
-                      </a>
-                    )}
-                  </div>
-                </div>
-              </li>
-            ))}
+                      <OfferingBrandIcon brandId={offering.id} size={18} />
+                    </span>
+                    <span className="triad-quick-meta">
+                      <span className="triad-quick-name">{offering.name}</span>
+                      <span className="triad-quick-kind">
+                        {offering.kind} • {offering.domainLabel}
+                      </span>
+                    </span>
+                    <span className="triad-quick-arrow" aria-hidden="true">
+                      <ArrowRightIcon size={14} />
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </div>
       </div>

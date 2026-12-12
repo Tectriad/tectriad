@@ -40,7 +40,7 @@ export const TECTRIAD_ORG = {
   headlinePrefix: 'Built by Three Builders. Products, Services & Open Source for',
   headlineAccent: 'Real Impact.',
   description:
-    'Tectriad is the software, open source, and education organization founded by Rajarathinam M, Gowtham M, and Gary A—building Cinder UI, xpense-cloud, Streako, and Ethics Of Coding.',
+    'Tectriad is the software, open source, and education organization founded by Rajarathinam M, Gowtham M, and Gary A—building Cinder UI, Callora, xpense-cloud, Streako, and Ethics Of Coding.',
   offeringsLabel: 'Our Products, Services & Open Source',
 };
 
@@ -56,6 +56,18 @@ export const TECTRIAD_OFFERINGS: OfferingSummary[] = [
     statusLabel: 'v0.1.1 • Dual ESM/CJS',
     targetSection: '#product-cinder-ui',
     externalUrl: 'https://cinderui.tectriad.in/',
+  },
+  {
+    id: 'callora',
+    kind: 'Open Source',
+    name: 'Callora',
+    domainLabel: 'callora.tectriad.in',
+    roleLabel: 'Open Source • API Studio & OpenAPI CLI',
+    summary:
+      'Interactive Postman-style API Studio and multi-framework OpenAPI CLI that turns Go, Java, Node.js, and Python routes into live callora.json docs.',
+    statusLabel: 'v1.0.7 • MIT CLI & UI',
+    targetSection: '#product-callora',
+    externalUrl: 'https://callora.tectriad.in/',
   },
   {
     id: 'xpense-cloud',
