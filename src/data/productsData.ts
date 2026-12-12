@@ -59,6 +59,60 @@ export const PRODUCTS_DATA: ProductItem[] = [
     ],
   },
   {
+    id: 'callora',
+    brandId: 'callora',
+    kind: 'Open Source',
+    name: 'Callora',
+    category: 'API Studio & OpenAPI CLI',
+    badge: 'Open Source CLI & Studio',
+    status: 'Live',
+    platforms: 'Go • Java • Node.js • Python',
+    tagline: 'Clean Postman-Style Interactive API Studio & Multi-Framework OpenAPI CLI',
+    description:
+      'Scans backend source code directly with zero external doc-generator dependencies to generate a unified callora.json spec rendered inside a clean split API Studio—complete with environment variables, mock JSON payloads, auth headers, history, and cURL export.',
+    websiteUrl: 'https://callora.tectriad.in/',
+    websiteLabel: 'Launch callora.tectriad.in',
+    githubUrl: 'https://github.com/Tectriad/callora',
+    installCommand: 'brew install Tectriad/callora/callora',
+    licenseLabel: 'MIT Open Source',
+    highlights: [
+      'Postman-Style API Studio',
+      'Zero-Dependency CLI Scan',
+      'Swagger 2.0 & OpenAPI 3.0.x',
+      'Live Watch + SSE Reload',
+    ],
+    stats: [
+      { label: 'Release', value: 'v1.0.7 CLI & UI' },
+      { label: 'License', value: 'MIT Open Source' },
+    ],
+    features: [
+      {
+        title: 'Multi-Framework Source Scanner',
+        description:
+          'Generates specs directly from Go (Gin, Echo, Fiber, Chi), Spring Boot, Express, NestJS, FastAPI, and Flask.',
+        icon: 'code',
+      },
+      {
+        title: 'Interactive Request Runner',
+        description:
+          'Supports {{token}} environment interpolation, Bearer & Cookie auth, auto-mock JSON bodies, and cURL export.',
+        icon: 'lightning',
+      },
+      {
+        title: 'Embeddable or Standalone UI',
+        description:
+          'Serve via Go //go:embed, drop into backend static assets, or launch callora serve --watch on any local spec.',
+        icon: 'layers',
+      },
+      {
+        title: 'Cross-Platform Distribution',
+        description:
+          'Prebuilt binaries for macOS Homebrew, Linux, and Windows plus Go module drop-in compatibility for swaggo.',
+        icon: 'cloud',
+      },
+    ],
+  },
+  {
     id: 'xpense-cloud',
     brandId: 'xpense-cloud',
     kind: 'Product',

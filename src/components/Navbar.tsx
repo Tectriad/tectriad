@@ -183,7 +183,7 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
               onClick={closeMobileMenu}
             >
               <span>Products &amp; Open Source</span>
-              <span className="badge badge-emerald">4 Offerings</span>
+              <span className="badge badge-emerald">5 Offerings</span>
             </Link>
             <a
               href="https://cinderui.tectriad.in/"
@@ -194,6 +194,16 @@ export const Navbar: React.FC<NavbarProps> = ({ theme, onToggleTheme }) => {
             >
               <span>Cinder UI (Open Source)</span>
               <span className="badge badge-primary">Docs</span>
+            </a>
+            <a
+              href="https://callora.tectriad.in/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mobile-nav-link"
+              onClick={closeMobileMenu}
+            >
+              <span>Callora (API Studio &amp; CLI)</span>
+              <span className="badge badge-brand-callora">Open Source</span>
             </a>
             <Link
               to="/tutorials"

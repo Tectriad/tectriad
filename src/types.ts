@@ -4,7 +4,8 @@ export type TriadBrandId =
   | 'ethics-of-coding'
   | 'xpense-cloud'
   | 'streako'
-  | 'cinder-ui';
+  | 'cinder-ui'
+  | 'callora';
 
 export type OfferingKind = 'Service' | 'Product' | 'Open Source';
 
