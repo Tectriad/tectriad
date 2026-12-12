@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { PRODUCTS_DATA } from '../data/productsData';
-import type { ProductFeature } from '../types';
+import type { OfferingFilter } from '../pages/HomePage';
+import type { ProductFeature, TriadBrandId } from '../types';
 import {
   OfferingBrandIcon,
   GlobeIcon,
@@ -16,6 +17,20 @@ import {
   CopyIcon,
   ArrowRightIcon,
 } from './Icons';
+
+interface ProductsSectionProps {
+  selectedBrandId: TriadBrandId;
+  activeFilter: OfferingFilter;
+  onSelectBrand: (brandId: TriadBrandId) => void;
+  onFilterChange: (filter: OfferingFilter) => void;
+}
+
+const FILTER_OPTIONS: { key: OfferingFilter; label: string }[] = [
+  { key: 'all', label: 'All Offerings' },
+  { key: 'Open Source', label: 'Open Source' },
+  { key: 'Product', label: 'Consumer Apps' },
+  { key: 'Service', label: 'Education' },
+];
 
 function renderFeatureIcon(icon: ProductFeature['icon']) {
   const shared = {
@@ -105,8 +120,58 @@ function renderFeatureIcon(icon: ProductFeature['icon']) {
   }
 }
 
-export const ProductsSection: React.FC = () => {
+export const ProductsSection: React.FC<ProductsSectionProps> = ({
+  selectedBrandId,
+  activeFilter,
+  onSelectBrand,
+  onFilterChange,
+}) => {
+  const baseId = useId();
   const [copiedCommand, setCopiedCommand] = useState<string | null>(null);
+  const tabRefs = useRef<Partial<Record<TriadBrandId, HTMLButtonElement | null>>>({});
+  const panelsStackRef = useRef<HTMLDivElement | null>(null);
+
+  const visibleProducts =
+    activeFilter === 'all'
+      ? PRODUCTS_DATA
+      : PRODUCTS_DATA.filter((item) => item.kind === activeFilter);
+
+  const activeBrandId = visibleProducts.some((p) => p.brandId === selectedBrandId)
+    ? selectedBrandId
+    : (visibleProducts[0]?.brandId ?? PRODUCTS_DATA[0].brandId);
+
+  // Sync horizontal scroll tabstrip so the selected tab stays visible on touch/small screens
+  useEffect(() => {
+    const activeTabEl = tabRefs.current[activeBrandId];
+    if (!activeTabEl) return;
+    if (window.matchMedia('(max-width: 980px)').matches) {
+      activeTabEl.scrollIntoView({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'smooth',
+      });
+    }
+  }, [activeBrandId]);
+
+  // Support browser Find-in-Page (`beforematch`) across hidden="until-found" tab panels
+  useEffect(() => {
+    const stackEl = panelsStackRef.current;
+    if (!stackEl) return;
+
+    const handleBeforeMatch = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLElement)) return;
+      const panelEl = target.closest<HTMLElement>('[data-brand-panel]');
+      const matchedBrand = panelEl?.dataset.brandPanel as TriadBrandId | undefined;
+      if (matchedBrand) {
+        onFilterChange('all');
+        onSelectBrand(matchedBrand);
+      }
+    };
+
+    stackEl.addEventListener('beforematch', handleBeforeMatch);
+    return () => stackEl.removeEventListener('beforematch', handleBeforeMatch);
+  }, [onFilterChange, onSelectBrand]);
 
   const handleCopyInstall = async (cmd: string) => {
     try {
@@ -116,8 +181,53 @@ export const ProductsSection: React.FC = () => {
         setCopiedCommand((current) => (current === cmd ? null : current));
       }, 2200);
     } catch {
-      // Fallback if clipboard API is restricted
       setCopiedCommand(null);
+    }
+  };
+
+  const handleFilterSelect = (filterKey: OfferingFilter) => {
+    onFilterChange(filterKey);
+    const nextList =
+      filterKey === 'all'
+        ? PRODUCTS_DATA
+        : PRODUCTS_DATA.filter((item) => item.kind === filterKey);
+    if (!nextList.some((p) => p.brandId === selectedBrandId) && nextList[0]) {
+      onSelectBrand(nextList[0].brandId);
+    }
+  };
+
+  const handleTabKeyDown = (
+    event: React.KeyboardEvent<HTMLButtonElement>,
+    currentIndex: number
+  ) => {
+    const total = visibleProducts.length;
+    if (total <= 1) return;
+
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowDown':
+      case 'ArrowRight':
+        nextIndex = (currentIndex + 1) % total;
+        break;
+      case 'ArrowUp':
+      case 'ArrowLeft':
+        nextIndex = (currentIndex - 1 + total) % total;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = total - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextProduct = visibleProducts[nextIndex];
+    if (nextProduct) {
+      onSelectBrand(nextProduct.brandId);
+      tabRefs.current[nextProduct.brandId]?.focus();
     }
   };
 
@@ -126,225 +236,294 @@ export const ProductsSection: React.FC = () => {
       <div className="container">
         <div className="section-header">
           <div className="section-eyebrow">
-            <span className="badge badge-primary">Products, Services &amp; Open Source</span>
+            <span className="badge badge-primary">Interactive Ecosystem Explorer</span>
           </div>
           <h2>
             Our Ecosystem Under{' '}
             <span className="gradient-text">Tectriad</span>
           </h2>
           <p>
-            Built and operated by Rajarathinam M, Gowtham M, and Gary A—combining open source
-            design engineering, developer education, cloud finance, and daily habit tracking.
+            Select any open-source project, software product, or learning initiative to inspect
+            capabilities, installation commands, and direct links.
           </p>
         </div>
 
-        <div className="ecosystem-grid">
-          {PRODUCTS_DATA.map((product) => (
-            <article
-              key={product.id}
-              id={`product-${product.brandId}`}
-              className={`ecosystem-card glass-card brand-theme-${product.brandId}`}
-            >
-              {/* Row 1: Card Identity Header */}
-              <div className="ecosystem-card-header">
-                <div className="ecosystem-brand-row">
-                  <div className={`project-icon-box brand-icon-${product.brandId}`}>
-                    <OfferingBrandIcon brandId={product.brandId} size={24} />
-                  </div>
-                  <div className="project-title-group">
-                    <div className="project-badge-row">
-                      <span className={`badge badge-brand-${product.brandId}`}>
-                        {product.kind} • {product.status}
-                      </span>
-                      <span className="badge-platform-tag">{product.platforms}</span>
-                    </div>
-                    <h3 className="project-name">{product.name}</h3>
-                  </div>
-                </div>
-                <p className={`project-tagline-text brand-text-${product.brandId}`}>
-                  {product.tagline}
-                </p>
-              </div>
+        {/* Category Filter Bar */}
+        <div className="showcase-filter-bar" role="group" aria-label="Filter ecosystem by category">
+          {FILTER_OPTIONS.map((option) => {
+            const count =
+              option.key === 'all'
+                ? PRODUCTS_DATA.length
+                : PRODUCTS_DATA.filter((p) => p.kind === option.key).length;
+            const isPressed = activeFilter === option.key;
+            return (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={isPressed}
+                onClick={() => handleFilterSelect(option.key)}
+                className={`showcase-filter-pill ${isPressed ? 'is-active' : ''}`}
+              >
+                <span>{option.label}</span>
+                <span className="showcase-filter-count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-              {/* Row 2: Description & Highlights */}
-              <div className="ecosystem-card-body">
-                <p className="project-description-text">{product.description}</p>
+        {/* Master-Detail Interactive Split Showcase */}
+        <div className="ecosystem-explorer">
+          {/* Left Selector Rail / Mobile Horizontal Tablist */}
+          <div
+            role="tablist"
+            aria-label="Tectriad projects and products"
+            className="showcase-tablist"
+          >
+            {visibleProducts.map((product, index) => {
+              const isSelected = product.brandId === activeBrandId;
+              const tabId = `${baseId}-tab-${product.brandId}`;
+              return (
+                <button
+                  key={product.id}
+                  ref={(el) => {
+                    tabRefs.current[product.brandId] = el;
+                  }}
+                  id={tabId}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  tabIndex={isSelected ? 0 : -1}
+                  onClick={() => onSelectBrand(product.brandId)}
+                  onKeyDown={(e) => handleTabKeyDown(e, index)}
+                  className={`showcase-tab brand-theme-${product.brandId}`}
+                >
+                  <span className={`showcase-tab-icon brand-icon-${product.brandId}`}>
+                    <OfferingBrandIcon brandId={product.brandId} size={19} />
+                  </span>
+                  <span className="showcase-tab-copy">
+                    <span className="showcase-tab-title">{product.name}</span>
+                    <span className="showcase-tab-sub">{product.category}</span>
+                  </span>
+                  <span className={`showcase-tab-kind brand-chip-${product.brandId}`}>
+                    {product.kind}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
 
-                {product.installCommand && (
-                  <div
-                    className="project-install-widget"
-                    role="region"
-                    aria-label="Terminal install snippet"
-                  >
-                    <span className="project-install-icon" aria-hidden="true">
-                      <TerminalIcon size={14} />
-                    </span>
-                    <code className="project-install-code">{product.installCommand}</code>
-                    <button
-                      type="button"
-                      className="project-install-copy-btn"
-                      onClick={() => handleCopyInstall(product.installCommand!)}
-                      aria-label={
-                        copiedCommand === product.installCommand
-                          ? 'Copied install command to clipboard'
-                          : `Copy ${product.installCommand} to clipboard`
-                      }
-                      title="Copy install command"
-                    >
-                      {copiedCommand === product.installCommand ? (
-                        <>
-                          <CheckCircleIcon size={13} />
-                          <span>Copied</span>
-                        </>
-                      ) : (
-                        <>
-                          <CopyIcon size={13} />
-                          <span>Copy</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                )}
-
-                <ul className="ecosystem-feature-list">
-                  {product.features.map((feat) => (
-                    <li key={feat.title} className="ecosystem-feature-item">
-                      <span className={`ecosystem-feat-icon brand-text-${product.brandId}`}>
-                        {renderFeatureIcon(feat.icon)}
-                      </span>
-                      <div className="ecosystem-feat-copy">
-                        <strong className="ecosystem-feat-title">{feat.title}</strong>
-                        <span className="ecosystem-feat-desc">{feat.description}</span>
+          {/* Right Detail Stage (Shared Grid Cell for Clean Find-in-Page Support) */}
+          <div ref={panelsStackRef} className="showcase-panels-stack">
+            {visibleProducts.map((product) => {
+              const isSelected = product.brandId === activeBrandId;
+              const tabId = `${baseId}-tab-${product.brandId}`;
+              return (
+                <div
+                  key={product.id}
+                  id={`product-${product.brandId}`}
+                  data-brand-panel={product.brandId}
+                  role="tabpanel"
+                  aria-labelledby={tabId}
+                  tabIndex={isSelected ? 0 : undefined}
+                  hidden={isSelected ? undefined : ('until-found' as unknown as boolean)}
+                  className="showcase-tabpanel"
+                >
+                  <article className={`glass-card showcase-detail-card brand-theme-${product.brandId}`}>
+                    <header className="showcase-detail-header">
+                      <div className="ecosystem-brand-row">
+                        <div className={`project-icon-box brand-icon-${product.brandId}`}>
+                          <OfferingBrandIcon brandId={product.brandId} size={26} />
+                        </div>
+                        <div className="project-title-group">
+                          <div className="project-badge-row">
+                            <span className={`badge badge-brand-${product.brandId}`}>
+                              {product.kind} • {product.status}
+                            </span>
+                            <span className="badge-platform-tag">{product.platforms}</span>
+                          </div>
+                          <h3 className="showcase-detail-title">{product.name}</h3>
+                        </div>
                       </div>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                      <p className={`project-tagline-text brand-text-${product.brandId}`}>
+                        {product.tagline}
+                      </p>
+                    </header>
 
-              {/* Row 3: Quick Stats + Pills */}
-              <div className="ecosystem-card-meta">
-                <div className="ecosystem-stats-pair">
-                  {product.stats.map((stat) => (
-                    <div key={stat.label} className="ecosystem-stat-box">
-                      <span className="ecosystem-stat-label">{stat.label}</span>
-                      <strong className="ecosystem-stat-value">{stat.value}</strong>
+                    <div className="showcase-detail-body">
+                      <p className="project-description-text">{product.description}</p>
+
+                      {product.installCommand && (
+                        <div
+                          className="project-install-widget"
+                          role="region"
+                          aria-label="Terminal install snippet"
+                        >
+                          <span className="project-install-icon" aria-hidden="true">
+                            <TerminalIcon size={14} />
+                          </span>
+                          <code className="project-install-code">{product.installCommand}</code>
+                          <button
+                            type="button"
+                            className="project-install-copy-btn"
+                            onClick={() => handleCopyInstall(product.installCommand!)}
+                            aria-label={
+                              copiedCommand === product.installCommand
+                                ? 'Copied install command to clipboard'
+                                : `Copy ${product.installCommand} to clipboard`
+                            }
+                            title="Copy install command"
+                          >
+                            {copiedCommand === product.installCommand ? (
+                              <>
+                                <CheckCircleIcon size={13} />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <CopyIcon size={13} />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      )}
+
+                      <ul className="showcase-feature-grid">
+                        {product.features.map((feat) => (
+                          <li key={feat.title} className="ecosystem-feature-item">
+                            <span className={`ecosystem-feat-icon brand-text-${product.brandId}`}>
+                              {renderFeatureIcon(feat.icon)}
+                            </span>
+                            <div className="ecosystem-feat-copy">
+                              <strong className="ecosystem-feat-title">{feat.title}</strong>
+                              <span className="ecosystem-feat-desc">{feat.description}</span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+
+                      <div className="showcase-meta-strip">
+                        <div className="ecosystem-stats-pair">
+                          {product.stats.map((stat) => (
+                            <div key={stat.label} className="ecosystem-stat-box">
+                              <span className="ecosystem-stat-label">{stat.label}</span>
+                              <strong className="ecosystem-stat-value">{stat.value}</strong>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="project-pills-row">
+                          {product.highlights.map((item) => (
+                            <span key={item} className="project-pill">
+                              <span className={`project-pill-icon brand-text-${product.brandId}`}>
+                                <CheckCircleIcon size={12} />
+                              </span>
+                              <span>{item}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
                     </div>
-                  ))}
+
+                    <footer className="showcase-detail-footer">
+                      {product.websiteUrl && (
+                        <a
+                          href={product.websiteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={`btn btn-brand-${product.brandId} showcase-primary-cta`}
+                        >
+                          <GlobeIcon size={16} />
+                          <span>{product.websiteLabel || `Open ${product.name}`}</span>
+                          <ExternalLinkIcon size={14} />
+                        </a>
+                      )}
+
+                      {product.internalHref &&
+                        (product.internalHref.startsWith('/') ? (
+                          <Link
+                            to={product.internalHref}
+                            className={`btn btn-brand-${product.brandId} showcase-primary-cta`}
+                          >
+                            <span>{product.internalLabel}</span>
+                          </Link>
+                        ) : (
+                          <a
+                            href={product.internalHref}
+                            className={`btn btn-brand-${product.brandId} showcase-primary-cta`}
+                          >
+                            <span>{product.internalLabel}</span>
+                          </a>
+                        ))}
+
+                      {product.githubUrl && (
+                        <a
+                          href={product.githubUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <GitHubIcon size={15} />
+                          <span>GitHub</span>
+                          <ExternalLinkIcon size={12} />
+                        </a>
+                      )}
+
+                      {product.contributingUrl && (
+                        <a
+                          href={product.contributingUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <GitPullRequestIcon size={15} />
+                          <span>Contribute</span>
+                          <ExternalLinkIcon size={12} />
+                        </a>
+                      )}
+
+                      {product.playStoreUrl && (
+                        <a
+                          href={product.playStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <GooglePlayIcon size={15} />
+                          <span>Google Play</span>
+                        </a>
+                      )}
+
+                      {product.appStoreUrl && (
+                        <a
+                          href={product.appStoreUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <AppleIcon size={15} />
+                          <span>App Store</span>
+                        </a>
+                      )}
+
+                      {product.externalActionUrl && (
+                        <a
+                          href={product.externalActionUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn btn-secondary btn-sm"
+                        >
+                          <YouTubeIcon size={15} />
+                          <span>{product.externalActionLabel}</span>
+                          <ExternalLinkIcon size={13} />
+                        </a>
+                      )}
+                    </footer>
+                  </article>
                 </div>
-
-                <div className="project-pills-row">
-                  {product.highlights.map((item) => (
-                    <span key={item} className="project-pill">
-                      <span className={`project-pill-icon brand-text-${product.brandId}`}>
-                        <CheckCircleIcon size={12} />
-                      </span>
-                      <span>{item}</span>
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Row 4: Action Footer */}
-              <div className="project-actions-container">
-                {product.websiteUrl && (
-                  <a
-                    href={product.websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`btn btn-brand-${product.brandId} project-primary-btn`}
-                  >
-                    <GlobeIcon size={16} />
-                    <span>{product.websiteLabel || `Open ${product.name}`}</span>
-                    <ExternalLinkIcon size={14} />
-                  </a>
-                )}
-
-                {product.internalHref &&
-                  (product.internalHref.startsWith('/') ? (
-                    <Link
-                      to={product.internalHref}
-                      className={`btn btn-brand-${product.brandId} project-primary-btn`}
-                    >
-                      <span>{product.internalLabel}</span>
-                    </Link>
-                  ) : (
-                    <a
-                      href={product.internalHref}
-                      className={`btn btn-brand-${product.brandId} project-primary-btn`}
-                    >
-                      <span>{product.internalLabel}</span>
-                    </a>
-                  ))}
-
-                {(product.playStoreUrl ||
-                  product.appStoreUrl ||
-                  product.externalActionUrl ||
-                  product.githubUrl ||
-                  product.contributingUrl) && (
-                  <div className="project-secondary-actions">
-                    {product.githubUrl && (
-                      <a
-                        href={product.githubUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm store-btn"
-                      >
-                        <GitHubIcon size={15} />
-                        <span>GitHub</span>
-                        <ExternalLinkIcon size={12} />
-                      </a>
-                    )}
-                    {product.contributingUrl && (
-                      <a
-                        href={product.contributingUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm store-btn"
-                      >
-                        <GitPullRequestIcon size={15} />
-                        <span>Contribute</span>
-                        <ExternalLinkIcon size={12} />
-                      </a>
-                    )}
-                    {product.playStoreUrl && (
-                      <a
-                        href={product.playStoreUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm store-btn"
-                      >
-                        <GooglePlayIcon size={15} />
-                        <span>Google Play</span>
-                      </a>
-                    )}
-                    {product.appStoreUrl && (
-                      <a
-                        href={product.appStoreUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm store-btn"
-                      >
-                        <AppleIcon size={15} />
-                        <span>App Store</span>
-                      </a>
-                    )}
-                    {product.externalActionUrl && (
-                      <a
-                        href={product.externalActionUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn btn-secondary btn-sm store-btn"
-                      >
-                        <YouTubeIcon size={15} />
-                        <span>{product.externalActionLabel}</span>
-                        <ExternalLinkIcon size={13} />
-                      </a>
-                    )}
-                  </div>
-                )}
-              </div>
-            </article>
-          ))}
+              );
+            })}
+          </div>
         </div>
 
         {/* Dedicated Open Source Contributions Hub */}
@@ -354,56 +533,55 @@ export const ProductsSection: React.FC = () => {
               <span className="badge badge-brand-cinder-ui">
                 Open Source Community
               </span>
+              <span className="badge badge-brand-callora">
+                2 Active Repos
+              </span>
               <span className="open-source-tag">MIT License</span>
-              <span className="open-source-tag">Monorepo</span>
+              <span className="open-source-tag">TypeScript &amp; Go</span>
               <span className="open-source-tag">Zero Emojis</span>
-              <span className="open-source-tag">Strict TypeScript</span>
             </div>
-            <h3>Contribute to Cinder UI &amp; IconForge</h3>
+            <h3>Contribute to Tectriad Open Source (Cinder UI &amp; Callora)</h3>
             <p>
-              Cinder is an open source design engineering monorepo built collaboratively under
-              Tectriad. Whether you want to add new accessible React primitives, design vector
-              icons for IconForge, optimize performance, or improve docs—we warmly welcome
-              contributions.
+              Both Cinder UI and Callora are MIT-licensed open source projects maintained under
+              Tectriad. Build accessible React primitives and IconForge vectors in Cinder, or
+              extend multi-framework OpenAPI scanners and API Studio workflows in Callora.
             </p>
           </div>
 
           <div className="open-source-steps-grid">
             <div className="open-source-step-card">
-              <span className="step-number">01</span>
-              <h4>Explore Monorepo Packages</h4>
+              <span className="step-number">01 • UI</span>
+              <h4>Cinder UI &amp; IconForge</h4>
               <p>
-                Work with <code>@tec-triad/cinder-ui</code> (component library) or{' '}
-                <code>@tec-triad/iconforge-react</code> and <code>iconforge-svg</code> (1,000+ vector
-                icons across 6 styles).
+                Work with <code>@tec-triad/cinder-ui</code> and <code>iconforge-react</code>. Keep
+                modules under 500 lines, use explicit TypeScript interfaces, and zero emojis.
               </p>
             </div>
 
             <div className="open-source-step-card">
-              <span className="step-number">02</span>
-              <h4>Engineering Standards</h4>
+              <span className="step-number">02 • API</span>
+              <h4>Callora Studio &amp; CLI</h4>
               <p>
-                Strict 500-line file ceiling for modularity, zero emojis (SVGs only), explicit
-                TypeScript interfaces, and token-driven Cinder Slate styling.
+                Extend <code>Tectriad/callora</code> route scanners for Go, Spring Boot, Express,
+                NestJS, FastAPI, or enhance the split OpenAPI <code>ui/</code> workspace.
               </p>
             </div>
 
             <div className="open-source-step-card">
-              <span className="step-number">03</span>
+              <span className="step-number">03 • DEV</span>
               <h4>Fork &amp; Create a Branch</h4>
               <p>
-                Clone <code>Tectriad/cinder</code>, create your branch (e.g.{' '}
-                <code>feature/new-primitive</code>), install dependencies with <code>npm install</code>
-                , and run tests.
+                Clone <code>Tectriad/cinder</code> or <code>Tectriad/callora</code>, cut a focused
+                feature branch (e.g. <code>feature/scanner-rule</code>), and verify locally.
               </p>
             </div>
 
             <div className="open-source-step-card">
-              <span className="step-number">04</span>
+              <span className="step-number">04 • PR</span>
               <h4>Pull Request &amp; Review</h4>
               <p>
-                Open your PR against <code>main</code>. The founding triad (Rajarathinam M, Gowtham
-                M, and Gary A) actively reviews and merges community PRs.
+                Open your PR against <code>main</code>. Rajarathinam M, Gowtham M, and Gary A
+                review issues, feature requests, and community pull requests actively.
               </p>
             </div>
           </div>
@@ -413,10 +591,20 @@ export const ProductsSection: React.FC = () => {
               href="https://github.com/Tectriad/cinder"
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-primary"
+              className="btn btn-brand-cinder-ui"
             >
               <GitHubIcon size={16} />
-              <span>GitHub Repository</span>
+              <span>Cinder Repository</span>
+              <ExternalLinkIcon size={14} />
+            </a>
+            <a
+              href="https://github.com/Tectriad/callora"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-brand-callora"
+            >
+              <GitHubIcon size={16} />
+              <span>Callora Repository</span>
               <ExternalLinkIcon size={14} />
             </a>
             <a
@@ -426,17 +614,17 @@ export const ProductsSection: React.FC = () => {
               className="btn btn-secondary"
             >
               <GitPullRequestIcon size={16} />
-              <span>Read Contribution Guide</span>
+              <span>Cinder Contribution Guide</span>
               <ExternalLinkIcon size={14} />
             </a>
             <a
-              href="https://cinderui.tectriad.in/"
+              href="https://callora.tectriad.in/"
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-secondary"
             >
               <GlobeIcon size={16} />
-              <span>Documentation &amp; Studio</span>
+              <span>Callora API Studio</span>
               <ArrowRightIcon size={14} />
             </a>
           </div>

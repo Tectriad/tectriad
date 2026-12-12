@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
 
           <p className="footer-about-text">
             A software, open source, and developer education organization founded by
-            Rajarathinam M, Gowtham M, and Gary A—building Cinder UI,
+            Rajarathinam M, Gowtham M, and Gary A—building Cinder UI, Callora,
             xpense-cloud, Streako, and Ethics Of Coding.
           </p>
 
@@ -71,11 +71,20 @@ export const Footer: React.FC = () => {
             </li>
             <li>
               <a
+                href="https://callora.tectriad.in/"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Callora API Studio (Open Source) <ExternalLinkIcon size={12} />
+              </a>
+            </li>
+            <li>
+              <a
                 href="https://github.com/Tectriad/cinder/blob/main/CONTRIBUTING.md"
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Contribute to Cinder <ExternalLinkIcon size={12} />
+                Contribute to Open Source <ExternalLinkIcon size={12} />
               </a>
             </li>
             <li>
@@ -160,6 +169,16 @@ export const Footer: React.FC = () => {
               <span>Cinder on GitHub</span>
               <ExternalLinkIcon size={12} />
             </a>
+            <a
+              href="https://github.com/Tectriad/callora"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary btn-sm footer-gh-btn"
+            >
+              <GitHubIcon size={16} />
+              <span>Callora on GitHub</span>
+              <ExternalLinkIcon size={12} />
+            </a>
           </div>
         </div>
       </div>
@@ -170,7 +189,7 @@ export const Footer: React.FC = () => {
           Gowtham M &amp; Gary A.
         </div>
         <div className="bottom-center">
-          Cinder UI • xpense-cloud • Streako • Ethics Of Coding
+          Cinder UI • Callora • xpense-cloud • Streako • Ethics Of Coding
         </div>
         <button
           type="button"
