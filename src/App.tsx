@@ -16,14 +16,11 @@ const ROUTE_TITLES: Record<string, string> = {
 type ThemeScheme = "light" | "dark";
 
 const THEME_STORAGE_KEY = "tectriad-theme";
-const LEGACY_THEME_STORAGE_KEYS = ["tech-triad-theme", "ethics-theme"] as const;
 
 function readStoredOverride(): ThemeScheme | null {
   if (typeof window === "undefined") return null;
   try {
-    const saved =
-      localStorage.getItem(THEME_STORAGE_KEY) ||
-      LEGACY_THEME_STORAGE_KEYS.map((key) => localStorage.getItem(key)).find(Boolean);
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
     return saved === "light" || saved === "dark" ? saved : null;
   } catch {
     return null;
@@ -108,10 +105,7 @@ export function App() {
   // Sync theme override across browser tabs
   useEffect(() => {
     const handleStorage = (e: StorageEvent) => {
-      if (
-        e.key === THEME_STORAGE_KEY ||
-        LEGACY_THEME_STORAGE_KEYS.includes(e.key as (typeof LEGACY_THEME_STORAGE_KEYS)[number])
-      ) {
+      if (e.key === THEME_STORAGE_KEY) {
         setThemeOverride(readStoredOverride());
       }
     };
@@ -126,7 +120,6 @@ export function App() {
     try {
       if (target === systemCurrent) {
         localStorage.removeItem(THEME_STORAGE_KEY);
-        LEGACY_THEME_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
         setThemeOverride(null);
       } else {
         localStorage.setItem(THEME_STORAGE_KEY, target);

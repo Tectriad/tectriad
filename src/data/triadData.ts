@@ -1,8 +1,8 @@
 import type { OfferingSummary, TriadMember } from '../types';
 import { CHANNEL_HANDLE, CHANNEL_URL } from './videosData';
 import rajarathinamImg from '../assets/rajarathinam.jpg';
-import gowthamImg from '../assets/gowtham.JPG';
-import garyImg from '../assets/gary.JPG';
+import gowthamImg from '../assets/gowtham.jpg';
+import garyImg from '../assets/gary.jpg';
 
 export const TECTRIAD_MEMBERS: TriadMember[] = [
   {
